@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121212"><title>Spotify Playlist Manager</title>
 <style>
 :root{color-scheme:dark;--bg:#121212;--panel:#202020;--muted:#aaa;--green:#1ed760}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:26px;margin:8px 0}p{color:var(--muted);line-height:1.5}.card{background:var(--panel);border-radius:16px;padding:16px;margin:16px 0}button,select,input{font:inherit;border:0;border-radius:10px;padding:12px}button{background:var(--green);color:#071b0d;font-weight:700;cursor:pointer}button.secondary{background:#383838;color:white}button:disabled{opacity:.45}input,select{background:#333;color:#fff;width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{font-size:13px;color:var(--muted);white-space:pre-wrap}.pill{display:inline-block;background:#333;padding:5px 9px;border-radius:20px;font-size:12px;color:#ddd}.track{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #393939}.track:last-child{border:0}.track input{width:20px;flex:0 0 20px}.meta{min-width:0;flex:1}.meta strong{display:block;overflow-wrap:anywhere}.meta small{color:var(--muted)}.hidden{display:none}.playlist{display:block;width:100%;padding:12px 4px;border:0;border-bottom:1px solid #393939;border-radius:0;background:transparent;color:#fff;text-align:left;cursor:pointer}.playlist:last-child{border:0}.playlist strong{display:block}.playlist small{color:var(--muted)}
-.track{min-height:58px}.track:active{background:#2b2b2b}.card h2{font-size:20px}button{min-height:46px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}#tracksPanel,#library{scroll-margin-top:12px}@media(max-width:520px){main{padding:14px 12px 32px}h1{font-size:23px}.card{padding:13px;margin:12px 0}.row{gap:7px}.row button{min-width:0;font-size:14px;padding:11px 9px}.track{gap:10px;padding:12px 2px}.track input{width:22px;height:22px}}</style></head><body><main>
+.track{min-height:58px}.track:active{background:#2b2b2b}.card h2{font-size:20px}button{min-height:46px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}#tracksPanel,#library{scroll-margin-top:12px}@media(max-width:520px){main{padding:14px 12px 32px}h1{font-size:23px}.card{padding:13px;margin:12px 0}.row{gap:7px}.row button{min-width:0;font-size:14px;padding:11px 9px}.track{gap:10px;padding:12px 2px}.track input{width:22px;height:22px}}#tracks{display:grid;gap:10px;margin-top:12px}.track-card{background:#292929;border:1px solid #3a3a3a;border-radius:14px;padding:12px}.track-card-top{display:flex;align-items:center;gap:11px;min-width:0}.track-check{width:22px;height:22px;flex:0 0 22px;accent-color:var(--green)}.cover{width:66px;height:66px;flex:0 0 66px;object-fit:cover;border-radius:7px;background:#383838}.cover-empty{display:block}.track-card .meta{display:flex;flex-direction:column;gap:3px}.track-card .meta strong{font-size:15px;line-height:1.3}.track-card .meta small{font-size:12px;color:var(--muted)}.track-card .album-name{opacity:.8}.track-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 0 34px}.preview-audio{width:min(100%,290px);height:36px}.preview-unavailable{font-size:12px;color:var(--muted)}.spotify-link{font-size:12px;color:var(--green);text-decoration:none;font-weight:650}.track-card:has(audio) .track-tools{row-gap:8px}@media(max-width:520px){.track-card{padding:10px}.cover{width:58px;height:58px;flex-basis:58px}.track-tools{margin-left:33px}.preview-audio{width:100%;max-width:100%}}</style></head><body><main>
 <span class="pill">OUTIL PERSONNEL · BÊTA</span><h1>Spotify Playlist Manager</h1>
 <p>Rassemble tes playlists, explore leurs morceaux et prépare tes modifications. Rien ne sera supprimé sans confirmation.</p>
 <section class="card"><h2>1. Connexion Spotify</h2><p>Connecte ton compte Spotify pour afficher tes playlists. L'autorisation passe directement par Spotify.</p>
@@ -70,7 +70,7 @@ async function openPlaylist(p){
  try{
  let url="/playlists/"+encodeURIComponent(p.id)+"/items?limit=50";
  while(url){const d=await api(url);currentTracks.push(...(d.items||[]));url=d.next?d.next.replace("https://api.spotify.com/v1",""):null}
- renderTracks();setStatus("#trackStatus",currentTracks.length+" morceau(x) dans cette playlist.");
+ renderTracks();setStatus("#trackStatus",currentTracks.length+" morceau(x) dans cette playlist. Les extraits audio dépendent de leur disponibilité sur Spotify.");
  }catch(e){setStatus("#trackStatus","Impossible de charger cette playlist : "+e.message);}
 }
 function refreshDestinationOptions(){
@@ -150,10 +150,20 @@ function renderTracks(){
  const q=$("#trackFilter").value.toLowerCase(),root=$("#tracks");root.innerHTML="";
  currentTracks.forEach((item,i)=>{const t=item.item||item.track;if(!t||!t.name)return;const artist=(t.artists||[]).map(a=>a.name).join(", ");
  if(!(t.name+" "+artist).toLowerCase().includes(q))return;
- const row=document.createElement("label");row.className="track";const cb=document.createElement("input");cb.type="checkbox";cb.checked=selected.has(i);
+ const row=document.createElement("article");row.className="track-card";
+ const top=document.createElement("div");top.className="track-card-top";
+ const cb=document.createElement("input");cb.type="checkbox";cb.className="track-check";cb.checked=selected.has(i);cb.setAttribute("aria-label","Sélectionner "+t.name);
  cb.addEventListener("change",()=>{cb.checked?selected.add(i):selected.delete(i);updateSelectionUI()});
- const meta=document.createElement("span");meta.className="meta";const name=document.createElement("strong");name.textContent=t.name;const by=document.createElement("small");by.textContent=artist;
- meta.append(name,by);row.append(cb,meta);root.append(row);
+ const cover=document.createElement("img");cover.className="cover";cover.alt="Pochette de "+(t.album?.name||t.name);cover.loading="lazy";
+ const images=t.album?.images||[];if(images.length)cover.src=(images[1]||images[0]).url;else cover.classList.add("cover-empty");
+ const meta=document.createElement("div");meta.className="meta";const name=document.createElement("strong");name.textContent=t.name;const by=document.createElement("small");by.textContent=artist;
+ const album=document.createElement("small");album.className="album-name";album.textContent=t.album?.name||"";
+ meta.append(name,by,album);top.append(cb,cover,meta);row.append(top);
+ const tools=document.createElement("div");tools.className="track-tools";
+ if(t.preview_url){const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=t.preview_url;audio.className="preview-audio";audio.setAttribute("aria-label","Écouter un extrait de "+t.name);tools.append(audio);}
+ else{const unavailable=document.createElement("span");unavailable.className="preview-unavailable";unavailable.textContent="Extrait non disponible";tools.append(unavailable);}
+ if(t.external_urls?.spotify){const link=document.createElement("a");link.href=t.external_urls.spotify;link.target="_blank";link.rel="noopener noreferrer";link.className="spotify-link";link.textContent="Ouvrir dans Spotify ↗";tools.append(link);}
+ row.append(tools);root.append(row);
  });
 }
 $("#connect").addEventListener("click",()=>connect().catch(e=>setStatus("#authStatus",e.message)));
