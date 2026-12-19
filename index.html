@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121212">
+<title>Spotify Playlist Manager</title>
+<style>
+:root{color-scheme:dark;--bg:#121212;--panel:#202020;--muted:#aaa;--green:#1ed760;--red:#f16b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:26px;margin:8px 0}p{color:var(--muted);line-height:1.5}
+.card{background:var(--panel);border-radius:16px;padding:16px;margin:16px 0}
+button,select,input{font:inherit;border:0;border-radius:10px;padding:12px}
+button{background:var(--green);color:#071b0d;font-weight:700;cursor:pointer}
+button.secondary{background:#383838;color:white}button.danger{background:#512d2d;color:#fff}
+input,select{background:#333;color:#fff;width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}.track{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #393939}
+.track:last-child{border:0}.track input{width:20px;flex:0 0 20px}.meta{min-width:0;flex:1}.meta strong{display:block;overflow-wrap:anywhere}.meta small{color:var(--muted)}
+.status{font-size:13px;color:var(--muted);white-space:pre-wrap}.hidden{display:none}.pill{display:inline-block;background:#333;padding:5px 9px;border-radius:20px;font-size:12px;color:#ddd}
+</style>
+</head>
+<body><main>
+<span class="pill">PERSONAL TOOL</span>
+<h1>Spotify Playlist Manager</h1>
+<p>Consulte tes playlists, sélectionne des morceaux, puis décide de les garder, déplacer ou retirer. Chaque modification devra être confirmée.</p>
+<section class="card">
+<h2>Connexion Spotify</h2>
+<p>La connexion Spotify n'est pas encore activée. Elle nécessitera le Client ID de ton application et une adresse de redirection HTTPS configurée dans Spotify Developer Dashboard.</p>
+<label for="clientId">Client ID Spotify</label>
+<input id="clientId" autocomplete="off" placeholder="Colle ton Client ID ici">
+<div class="row" style="margin-top:12px"><button id="saveClient">Enregistrer sur cet appareil</button><button class="secondary" id="connect" disabled>Connecter Spotify</button></div>
+<p class="status" id="authStatus">Aucun identifiant enregistré.</p>
+</section>
+<section class="card">
+<h2>Prévisualisation</h2>
+<p>Exemple fictif pour tester l'interface. Ces titres ne viennent pas de ton compte.</p>
+<input id="filter" placeholder="Rechercher un morceau ou un artiste">
+<div id="tracks"></div>
+<div class="row" style="margin-top:14px"><button class="secondary" id="selectAll">Tout sélectionner</button><button class="danger" id="remove">Retirer de la playlist</button></div>
+<p class="status" id="actionStatus">Aucune action. La connexion Spotify sera ajoutée après configuration OAuth.</p>
+</section>
+<p class="status">Sécurité : ne saisis jamais ton Client Secret ici. Cette première version n'envoie aucune donnée à un service tiers et n'effectue aucune modification Spotify.</p>
+</main>
+<script>
+const demo=[
+ ["Midnight City","M83"],["Instant Crush","Daft Punk, Julian Casablancas"],["Tadow","Masego, FKJ"],["A Walk","Tycho"],["The Less I Know the Better","Tame Impala"]
+];
+const selected=new Set();
+const tracks=document.querySelector("#tracks");
+function render(){
+ const q=document.querySelector("#filter").value.toLowerCase();
+ tracks.innerHTML="";
+ demo.forEach((t,i)=>{
+  if(!t.join(" ").toLowerCase().includes(q))return;
+  const row=document.createElement("label");row.className="track";
+  const cb=document.createElement("input");cb.type="checkbox";cb.checked=selected.has(i);
+  cb.addEventListener("change",()=>{cb.checked?selected.add(i):selected.delete(i)});
+  const meta=document.createElement("span");meta.className="meta";
+  const title=document.createElement("strong");title.textContent=t[0];
+  const artist=document.createElement("small");artist.textContent=t[1];
+  meta.append(title,artist);row.append(cb,meta);tracks.append(row);
+ });
+}
+document.querySelector("#filter").addEventListener("input",render);
+document.querySelector("#selectAll").addEventListener("click",()=>{demo.forEach((_,i)=>selected.add(i));render()});
+document.querySelector("#remove").addEventListener("click",()=>{
+ document.querySelector("#actionStatus").textContent=selected.size
+ ? selected.size+" morceau(x) sélectionné(s). Démonstration uniquement : aucune suppression Spotify n'a été effectuée."
+ :"Sélectionne d'abord au moins un morceau.";
+});
+document.querySelector("#saveClient").addEventListener("click",()=>{
+ const id=document.querySelector("#clientId").value.trim();
+ document.querySelector("#authStatus").textContent=id?"Client ID saisi dans cette page. OAuth reste à configurer.":"Saisis ton Client ID.";
+ document.querySelector("#connect").disabled=!id;
+});
+render();
+</script></body></html>
