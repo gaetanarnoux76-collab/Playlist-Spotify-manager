@@ -2,13 +2,13 @@
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121212"><title>Spotify Playlist Manager</title>
 <style>
 :root{color-scheme:dark;--bg:#121212;--panel:#202020;--muted:#aaa;--green:#1ed760}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:26px;margin:8px 0}p{color:var(--muted);line-height:1.5}.card{background:var(--panel);border-radius:16px;padding:16px;margin:16px 0}button,select,input{font:inherit;border:0;border-radius:10px;padding:12px}button{background:var(--green);color:#071b0d;font-weight:700;cursor:pointer}button.secondary{background:#383838;color:white}button:disabled{opacity:.45}input,select{background:#333;color:#fff;width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{font-size:13px;color:var(--muted);white-space:pre-wrap}.pill{display:inline-block;background:#333;padding:5px 9px;border-radius:20px;font-size:12px;color:#ddd}.track{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #393939}.track:last-child{border:0}.track input{width:20px;flex:0 0 20px}.meta{min-width:0;flex:1}.meta strong{display:block;overflow-wrap:anywhere}.meta small{color:var(--muted)}.hidden{display:none}.playlist{display:block;width:100%;padding:12px 4px;border:0;border-bottom:1px solid #393939;border-radius:0;background:transparent;color:#fff;text-align:left;cursor:pointer}.playlist:last-child{border:0}.playlist strong{display:block}.playlist small{color:var(--muted)}
-</style></head><body><main>
+.track{min-height:58px}.track:active{background:#2b2b2b}.card h2{font-size:20px}button{min-height:46px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}#tracksPanel,#library{scroll-margin-top:12px}@media(max-width:520px){main{padding:14px 12px 32px}h1{font-size:23px}.card{padding:13px;margin:12px 0}.row{gap:7px}.row button{min-width:0;font-size:14px;padding:11px 9px}.track{gap:10px;padding:12px 2px}.track input{width:22px;height:22px}}</style></head><body><main>
 <span class="pill">OUTIL PERSONNEL · BÊTA</span><h1>Spotify Playlist Manager</h1>
 <p>Rassemble tes playlists, explore leurs morceaux et prépare tes modifications. Rien ne sera supprimé sans confirmation.</p>
 <section class="card"><h2>1. Connexion Spotify</h2><p>Connecte ton compte Spotify pour afficher tes playlists. L'autorisation passe directement par Spotify.</p>
 <div class="row"><button id="connect">Se connecter à Spotify</button><button id="logout" class="secondary hidden">Déconnexion</button></div><p id="authStatus" class="status">Non connecté.</p></section>
 <section id="library" class="card hidden"><h2>2. Tes playlists</h2><input id="playlistFilter" placeholder="Rechercher une playlist"><div id="playlists"></div><p id="playlistStatus" class="status"></p></section>
-<section id="tracksPanel" class="card hidden"><h2 id="tracksTitle">Morceaux</h2><input id="trackFilter" placeholder="Rechercher un morceau ou un artiste"><div class="row" style="margin-top:10px"><button id="selectVisible" class="secondary">Tout sélectionner (résultats)</button><button id="clearSelection" class="secondary">Tout désélectionner</button></div><div id="tracks"></div><p id="trackStatus" class="status"></p><div class="card" style="padding:12px;margin-top:14px"><h3>Actions sur la sélection</h3><p class="status">Sélectionne les morceaux à traiter. « Garder » les laisse dans cette playlist et efface simplement la sélection.</p><div class="row"><button id="keepSelected" class="secondary">Garder</button><button id="deleteSelected">Supprimer de cette playlist</button></div><p style="margin-top:12px">Déplacer vers une autre playlist</p><select id="destinationPlaylist"><option value="">Choisir une playlist de destination</option></select><button id="moveSelected" style="width:100%;margin-top:10px">Déplacer la sélection</button><p id="actionStatus" class="status"></p></div></section>
+<section id="tracksPanel" class="card hidden"><div class="row"><h2 id="tracksTitle" style="margin:0;flex:2">Morceaux</h2><button id="changePlaylist" class="secondary" style="flex:1">Changer de playlist</button></div><p id="selectionCount" class="status">Aucun morceau sélectionné.</p><input id="trackFilter" placeholder="Rechercher un morceau ou un artiste"><div class="row" style="margin-top:10px"><button id="selectVisible" class="secondary">Tout sélectionner (résultats)</button><button id="clearSelection" class="secondary">Tout désélectionner</button></div><div id="tracks"></div><p id="trackStatus" class="status"></p><div class="card" style="padding:12px;margin-top:14px;position:sticky;bottom:8px;z-index:5;box-shadow:0 4px 24px #0009"><h3 style="margin-top:0">Actions sur la sélection</h3><p class="status">Sélectionne les morceaux à traiter. « Garder » les laisse dans cette playlist et efface simplement la sélection.</p><div class="row"><button id="keepSelected" class="secondary" disabled>Garder</button><button id="deleteSelected" disabled>Supprimer</button></div><p style="margin-top:12px">Déplacer vers une autre playlist</p><select id="destinationPlaylist"><option value="">Choisir une playlist de destination</option></select><button id="moveSelected" style="width:100%;margin-top:10px" disabled>Déplacer la sélection</button><p id="actionStatus" class="status"></p></div></section>
 <p class="status">Confidentialité : aucun Client Secret n'est utilisé. Les données Spotify sont affichées directement dans ton navigateur et ne sont pas envoyées à ChatGPT. Le jeton de session reste dans l'onglet.</p>
 </main><script>
 const CLIENT_ID = "be1fcf68733844dba501f1d37c53a027";
@@ -64,7 +64,7 @@ function renderPlaylists(){
  });
 }
 async function openPlaylist(p){
- activePlaylist=p;selected.clear();refreshDestinationOptions();$("#tracksPanel").classList.remove("hidden");$("#tracksTitle").textContent=p.name;
+ activePlaylist=p;selected.clear();refreshDestinationOptions();$("#library").classList.add("hidden");$("#tracksPanel").classList.remove("hidden");$("#tracksTitle").textContent=p.name;updateSelectionUI();$("#tracksPanel").scrollIntoView({behavior:"smooth",block:"start"});
  setStatus("#trackStatus","Chargement des morceaux…");currentTracks=[];renderTracks();
  try{
  let url="/playlists/"+encodeURIComponent(p.id)+"/items?limit=50";
@@ -141,12 +141,16 @@ async function moveSelected(){
   setStatus("#actionStatus",(added?"Les morceaux ont été ajoutés à destination, mais leur retrait de la playlist d'origine a échoué. Vérifie les deux playlists. ":"Le déplacement a échoué : ")+e.message);
  }
 }
+function updateSelectionUI(){
+ const n=selected.size;$("#selectionCount").textContent=n?n+" morceau(x) sélectionné(s).":"Aucun morceau sélectionné.";
+ ["#keepSelected","#deleteSelected","#moveSelected"].forEach(id=>$(id).disabled=n===0);
+}
 function renderTracks(){
  const q=$("#trackFilter").value.toLowerCase(),root=$("#tracks");root.innerHTML="";
  currentTracks.forEach((item,i)=>{const t=item.item||item.track;if(!t||!t.name)return;const artist=(t.artists||[]).map(a=>a.name).join(", ");
  if(!(t.name+" "+artist).toLowerCase().includes(q))return;
  const row=document.createElement("label");row.className="track";const cb=document.createElement("input");cb.type="checkbox";cb.checked=selected.has(i);
- cb.addEventListener("change",()=>cb.checked?selected.add(i):selected.delete(i));
+ cb.addEventListener("change",()=>{cb.checked?selected.add(i):selected.delete(i);updateSelectionUI()});
  const meta=document.createElement("span");meta.className="meta";const name=document.createElement("strong");name.textContent=t.name;const by=document.createElement("small");by.textContent=artist;
  meta.append(name,by);row.append(cb,meta);root.append(row);
  });
@@ -154,10 +158,11 @@ function renderTracks(){
 $("#connect").addEventListener("click",()=>connect().catch(e=>setStatus("#authStatus",e.message)));
 $("#logout").addEventListener("click",()=>{accessToken=refreshToken=null;expiresAt=0;sessionStorage.clear();location.reload()});
 $("#playlistFilter").addEventListener("input",renderPlaylists);$("#trackFilter").addEventListener("input",renderTracks);
-$("#selectVisible").addEventListener("click",()=>{const q=$("#trackFilter").value.toLowerCase();currentTracks.forEach((it,i)=>{const t=it.item||it.track;if(t&&(t.name+" "+(t.artists||[]).map(a=>a.name).join(", ")).toLowerCase().includes(q))selected.add(i)});renderTracks();setStatus("#trackStatus",selected.size+" morceau(x) sélectionné(s).")});
-$("#clearSelection").addEventListener("click",()=>{selected.clear();renderTracks();setStatus("#trackStatus","Sélection effacée.")});
-$("#keepSelected").addEventListener("click",()=>{const n=selected.size;selected.clear();renderTracks();setStatus("#actionStatus",n+" morceau(x) conservé(s) dans cette playlist. Sélection effacée.")});
+$("#selectVisible").addEventListener("click",()=>{const q=$("#trackFilter").value.toLowerCase();currentTracks.forEach((it,i)=>{const t=it.item||it.track;if(t&&(t.name+" "+(t.artists||[]).map(a=>a.name).join(", ")).toLowerCase().includes(q))selected.add(i)});renderTracks();updateSelectionUI();setStatus("#trackStatus",selected.size+" morceau(x) sélectionné(s).")});
+$("#clearSelection").addEventListener("click",()=>{selected.clear();renderTracks();updateSelectionUI();setStatus("#trackStatus","Sélection effacée.")});
+$("#keepSelected").addEventListener("click",()=>{const n=selected.size;selected.clear();renderTracks();updateSelectionUI();setStatus("#actionStatus",n+" morceau(x) conservé(s) dans cette playlist. Sélection effacée.")});
 $("#deleteSelected").addEventListener("click",()=>deleteSelected());
 $("#moveSelected").addEventListener("click",()=>moveSelected());
+$("#changePlaylist").addEventListener("click",()=>{$("#library").classList.toggle("hidden");if(!$("#library").classList.contains("hidden"))$("#library").scrollIntoView({behavior:"smooth",block:"start"})});
 (async()=>{try{const p=new URLSearchParams(location.search);if(p.get("error"))throw new Error("Spotify a refusé la connexion : "+p.get("error"));if(p.get("code"))await exchange(p.get("code"),p.get("state"));if(accessToken)await loadPlaylists();}catch(e){setStatus("#authStatus",e.message)}})();
 </script></body></html>
