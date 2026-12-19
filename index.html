@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121212"><title>Spotify Playlist Manager</title>
 <style>
-:root{color-scheme:dark;--bg:#121212;--panel:#202020;--muted:#aaa;--green:#1ed760}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:26px;margin:8px 0}p{color:var(--muted);line-height:1.5}.card{background:var(--panel);border-radius:16px;padding:16px;margin:16px 0}button,select,input{font:inherit;border:0;border-radius:10px;padding:12px}button{background:var(--green);color:#071b0d;font-weight:700;cursor:pointer}button.secondary{background:#383838;color:white}button:disabled{opacity:.45}input,select{background:#333;color:#fff;width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{font-size:13px;color:var(--muted);white-space:pre-wrap}.pill{display:inline-block;background:#333;padding:5px 9px;border-radius:20px;font-size:12px;color:#ddd}.track{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #393939}.track:last-child{border:0}.track input{width:20px;flex:0 0 20px}.meta{min-width:0;flex:1}.meta strong{display:block;overflow-wrap:anywhere}.meta small{color:var(--muted)}.hidden{display:none}.playlist{display:block;width:100%;padding:12px 4px;border:0;border-bottom:1px solid #393939;border-radius:0;background:transparent;color:#fff;text-align:left;cursor:pointer}.playlist:last-child{border:0}.playlist strong{display:block}.playlist small{color:var(--muted)}
+:root{color-scheme:dark;--bg:#121212;--panel:#202020;--muted:#aaa;--green:#1ed760}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:26px;margin:8px 0}p{color:var(--muted);line-height:1.5}.card{background:var(--panel);border-radius:16px;padding:16px;margin:16px 0}button,select,input{font:inherit;border:0;border-radius:10px;padding:12px}button{background:var(--green);color:#071b0d;font-weight:700;cursor:pointer}button.secondary{background:#383838;color:white}button:disabled{opacity:.45}input,select{background:#333;color:#fff;width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{font-size:13px;color:var(--muted);white-space:pre-wrap}.pill{display:inline-block;background:#333;padding:5px 9px;border-radius:20px;font-size:12px;color:#ddd}.track{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #393939}.track:last-child{border:0}.track input{width:20px;flex:0 0 20px}.meta{min-width:0;flex:1}.meta strong{display:block;overflow-wrap:anywhere}.meta small{color:var(--muted)}.hidden{display:none}.playlist{display:block;width:100%;padding:12px 4px;border:0;border-bottom:1px solid #393939;border-radius:0;background:transparent;color:#fff;text-align:left;cursor:pointer}.playlist:last-child{border:0}.playlist strong{display:block}.playlist small{color:var(--muted)}.progress-meta{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:12px;color:var(--muted)}.progress-track{height:6px;background:#414141;border-radius:8px;overflow:hidden;margin-top:5px}.progress-fill{height:100%;background:var(--green);border-radius:8px;transition:width .2s}
 .track{min-height:58px}.track:active{background:#2b2b2b}.card h2{font-size:20px}button{min-height:46px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--green);outline-offset:2px}#tracksPanel,#library{scroll-margin-top:12px}@media(max-width:520px){main{padding:14px 12px 32px}h1{font-size:23px}.card{padding:13px;margin:12px 0}.row{gap:7px}.row button{min-width:0;font-size:14px;padding:11px 9px}.track{gap:10px;padding:12px 2px}.track input{width:22px;height:22px}}#tracks{display:grid;gap:10px;margin-top:12px}.track-card{background:#292929;border:1px solid #3a3a3a;border-radius:14px;padding:12px}.track-card-top{display:flex;align-items:center;gap:11px;min-width:0}.track-check{width:22px;height:22px;flex:0 0 22px;accent-color:var(--green)}.cover{width:66px;height:66px;flex:0 0 66px;object-fit:cover;border-radius:7px;background:#383838}.cover-empty{display:block}.track-card .meta{display:flex;flex-direction:column;gap:3px}.track-card .meta strong{font-size:15px;line-height:1.3}.track-card .meta small{font-size:12px;color:var(--muted)}.track-card .album-name{opacity:.8}.track-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 0 34px}.preview-audio{width:min(100%,290px);height:36px}.preview-unavailable{font-size:12px;color:var(--muted)}.spotify-link{font-size:12px;color:var(--green);text-decoration:none;font-weight:650}.track-card:has(audio) .track-tools{row-gap:8px}@media(max-width:520px){.track-card{padding:10px}.cover{width:58px;height:58px;flex-basis:58px}.track-tools{margin-left:33px}.preview-audio{width:100%;max-width:100%}}</style></head><body><main>
 <span class="pill">OUTIL PERSONNEL · BÊTA</span><h1>Spotify Playlist Manager</h1>
 <p>Rassemble tes playlists, explore leurs morceaux et prépare tes modifications. Rien ne sera supprimé sans confirmation.</p>
@@ -56,12 +56,19 @@ async function loadPlaylists(){
  while(url){const d=await api(url.replace("https://api.spotify.com/v1",""));allPlaylists.push(...(d.items||[]));url=d.next?d.next.replace("https://api.spotify.com/v1",""):null}
  renderPlaylists();refreshDestinationOptions();setStatus("#playlistStatus",allPlaylists.length+" playlist(s) récupérée(s), dont "+allPlaylists.filter(p=>p.owner?.id===currentUserId).length+" créée(s) par toi.");
 }
+const PROGRESS_KEY="spotify_playlist_triage_progress_v1";
+function readProgress(){try{return JSON.parse(localStorage.getItem(PROGRESS_KEY)||"{}")}catch(e){return {}}}
+function ensureProgress(p){const data=readProgress();if(!data[p.id]){data[p.id]={total:Number(p.tracks?.total)||0,done:0};localStorage.setItem(PROGRESS_KEY,JSON.stringify(data))}else if(!Number.isFinite(data[p.id].total)){data[p.id].total=Number(p.tracks?.total)||0;localStorage.setItem(PROGRESS_KEY,JSON.stringify(data))}return data[p.id]}
+function markProcessed(count){if(!activePlaylist||!count)return;const data=readProgress(),p=data[activePlaylist.id]||{total:Number(activePlaylist.tracks?.total)||currentTracks.length,done:0};p.total=Math.max(p.total||0,p.done+count);p.done=Math.min(p.total,(p.done||0)+count);data[activePlaylist.id]=p;localStorage.setItem(PROGRESS_KEY,JSON.stringify(data));renderPlaylists()}
 function renderPlaylists(){
  const q=$("#playlistFilter").value.toLowerCase(),root=$("#playlists");root.innerHTML="";
  allPlaylists.filter(p=>($("#showOthers").checked||p.owner?.id===currentUserId)&&(p.name||"").toLowerCase().includes(q)).forEach(p=>{
  const el=document.createElement("button");el.type="button";el.className="playlist";const strong=document.createElement("strong");strong.textContent=p.name;
  const small=document.createElement("small");small.textContent=(p.tracks?.total??"")+" titres";
- el.append(strong,small);el.addEventListener("click",()=>openPlaylist(p));root.append(el);
+ const progress=ensureProgress(p),total=Math.max(0,progress.total||0),done=Math.min(total,progress.done||0),pct=total?Math.round(done/total*100):0;
+ const line=document.createElement("div");line.className="progress-meta";const label=document.createElement("span");label.textContent="Tri effectué";const value=document.createElement("span");value.textContent=done+" / "+total+" · "+pct+"%";line.append(label,value);
+ const bar=document.createElement("div");bar.className="progress-track";const fill=document.createElement("div");fill.className="progress-fill";fill.style.width=pct+"%";bar.append(fill);
+ el.append(strong,small,line,bar);el.addEventListener("click",()=>openPlaylist(p));root.append(el);
  });
 }
 async function openPlaylist(p){
@@ -118,7 +125,7 @@ async function deleteSelected(){
  if(!ok)return;
  setStatus("#actionStatus","Suppression en cours…");
  try{
-  await removeEntries(usable);selected.clear();await openPlaylist(activePlaylist);
+  await removeEntries(usable);markProcessed(usable.length);selected.clear();await openPlaylist(activePlaylist);
   setStatus("#actionStatus",usable.length+" morceau(x) supprimé(s) de la playlist.");
  }catch(e){setStatus("#actionStatus","La suppression a échoué : "+e.message+"\nVérifie ta playlist Spotify avant de réessayer.");}
 }
@@ -137,7 +144,7 @@ async function moveSelected(){
  try{
   await addEntries(destinationId,usable);added=true;
   setStatus("#actionStatus","Ajout effectué. Retrait de la playlist d'origine…");
-  await removeEntries(usable);selected.clear();await openPlaylist(activePlaylist);
+  await removeEntries(usable);markProcessed(usable.length);selected.clear();await openPlaylist(activePlaylist);
   setStatus("#actionStatus",usable.length+" morceau(x) déplacé(s) vers « "+destination.name+" ».");
  }catch(e){
   setStatus("#actionStatus",(added?"Les morceaux ont été ajoutés à destination, mais leur retrait de la playlist d'origine a échoué. Vérifie les deux playlists. ":"Le déplacement a échoué : ")+e.message);
@@ -177,13 +184,13 @@ function renderQuick(){
  if(t.external_urls?.spotify){const a=document.createElement("a");a.href=t.external_urls.spotify;a.target="_blank";a.rel="noopener noreferrer";a.className="spotify-link";a.textContent="Écouter dans Spotify ↗";root.append(a)}
 }
 function quickEntry(){const item=currentTracks[quickIndex];return {index:quickIndex,item,track:item?.item||item?.track}}
-function quickKeep(){if(quickIndex<currentTracks.length){quickIndex++;renderQuick();setStatus("#quickStatus","Morceau conservé dans la playlist.")}}
+function quickKeep(){if(quickIndex<currentTracks.length){markProcessed(1);quickIndex++;renderQuick();setStatus("#quickStatus","Morceau conservé dans la playlist.")}}
 async function quickDelete(){
  const e=quickEntry();if(!e.track)return;
  if(!e.track.uri||e.item?.is_local||e.track.is_local){setStatus("#quickStatus","Ce fichier local ne peut pas être supprimé.");return}
  if(!confirm("Supprimer « "+e.track.name+" » de « "+activePlaylist.name+" » ?\n\nCette action modifie réellement ta playlist Spotify."))return;
  setStatus("#quickStatus","Suppression en cours…");
- try{await removeEntries([e]);currentTracks.splice(quickIndex,1);renderQuick();setStatus("#quickStatus","Morceau supprimé.")}
+ try{await removeEntries([e]);markProcessed(1);currentTracks.splice(quickIndex,1);renderQuick();setStatus("#quickStatus","Morceau supprimé.")}
  catch(err){setStatus("#quickStatus","Échec de la suppression : "+err.message+" Vérifie ta playlist avant de réessayer.")}
 }
 async function quickMove(){
@@ -192,7 +199,7 @@ async function quickMove(){
  if(!e.track.uri||e.item?.is_local||e.track.is_local){setStatus("#quickStatus","Ce fichier local ne peut pas être déplacé.");return}
  if(!confirm("Déplacer « "+e.track.name+" » ?\n\nDepuis : "+activePlaylist.name+"\nVers : "+dest.name+"\n\nLe morceau sera ajouté puis retiré de la playlist d'origine."))return;
  setStatus("#quickStatus","Déplacement en cours…");let added=false;
- try{await addEntries(destId,[e]);added=true;await removeEntries([e]);currentTracks.splice(quickIndex,1);renderQuick();setStatus("#quickStatus","Morceau déplacé vers « "+dest.name+" ».")}
+ try{await addEntries(destId,[e]);added=true;await removeEntries([e]);markProcessed(1);currentTracks.splice(quickIndex,1);renderQuick();setStatus("#quickStatus","Morceau déplacé vers « "+dest.name+" ».")}
  catch(err){setStatus("#quickStatus",(added?"Ajout effectué, mais retrait de l'origine échoué. Vérifie les deux playlists. ":"Échec du déplacement : ")+err.message)}
 }
 $("#quickToggle").addEventListener("click",()=>setQuickMode(true));$("#quickExit").addEventListener("click",()=>setQuickMode(false));$("#quickKeep").addEventListener("click",quickKeep);$("#quickDelete").addEventListener("click",quickDelete);$("#quickMove").addEventListener("click",quickMove);
@@ -201,7 +208,7 @@ $("#logout").addEventListener("click",()=>{accessToken=refreshToken=null;expires
 $("#playlistFilter").addEventListener("input",renderPlaylists);$("#showOthers").addEventListener("change",renderPlaylists);$("#trackFilter").addEventListener("input",renderTracks);
 $("#selectVisible").addEventListener("click",()=>{const q=$("#trackFilter").value.toLowerCase();currentTracks.forEach((it,i)=>{const t=it.item||it.track;if(t&&(t.name+" "+(t.artists||[]).map(a=>a.name).join(", ")).toLowerCase().includes(q))selected.add(i)});renderTracks();updateSelectionUI();setStatus("#trackStatus",selected.size+" morceau(x) sélectionné(s).")});
 $("#clearSelection").addEventListener("click",()=>{selected.clear();renderTracks();updateSelectionUI();setStatus("#trackStatus","Sélection effacée.")});
-$("#keepSelected").addEventListener("click",()=>{const n=selected.size;selected.clear();renderTracks();updateSelectionUI();setStatus("#actionStatus",n+" morceau(x) conservé(s) dans cette playlist. Sélection effacée.")});
+$("#keepSelected").addEventListener("click",()=>{const n=selected.size;markProcessed(n);selected.clear();renderTracks();updateSelectionUI();setStatus("#actionStatus",n+" morceau(x) conservé(s) dans cette playlist. Sélection effacée.")});
 $("#deleteSelected").addEventListener("click",()=>deleteSelected());
 $("#moveSelected").addEventListener("click",()=>moveSelected());
 $("#changePlaylist").addEventListener("click",()=>{$("#library").classList.toggle("hidden");if(!$("#library").classList.contains("hidden"))$("#library").scrollIntoView({behavior:"smooth",block:"start"})});
