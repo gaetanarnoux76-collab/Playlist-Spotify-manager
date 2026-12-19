@@ -154,6 +154,9 @@ $("#connect").addEventListener("click",()=>connect().catch(e=>setStatus("#authSt
 $("#logout").addEventListener("click",()=>{accessToken=refreshToken=null;expiresAt=0;sessionStorage.clear();location.reload()});
 $("#playlistFilter").addEventListener("input",renderPlaylists);$("#trackFilter").addEventListener("input",renderTracks);
 $("#selectVisible").addEventListener("click",()=>{const q=$("#trackFilter").value.toLowerCase();currentTracks.forEach((it,i)=>{const t=it.item||it.track;if(t&&(t.name+" "+(t.artists||[]).map(a=>a.name).join(", ")).toLowerCase().includes(q))selected.add(i)});renderTracks();setStatus("#trackStatus",selected.size+" morceau(x) sélectionné(s).")});
-$("#clearSelection").addEventListener("click",()=>{selected.clear();renderTracks();setStatus("#trackStatus","Sélection effacée.")});\n$("#keepSelected").addEventListener("click",()=>{const n=selected.size;selected.clear();renderTracks();setStatus("#actionStatus",n+" morceau(x) conservé(s) dans cette playlist. Sélection effacée.")});\n$("#deleteSelected").addEventListener("click",()=>deleteSelected());\n$("#moveSelected").addEventListener("click",()=>moveSelected());
+$("#clearSelection").addEventListener("click",()=>{selected.clear();renderTracks();setStatus("#trackStatus","Sélection effacée.")});
+$("#keepSelected").addEventListener("click",()=>{const n=selected.size;selected.clear();renderTracks();setStatus("#actionStatus",n+" morceau(x) conservé(s) dans cette playlist. Sélection effacée.")});
+$("#deleteSelected").addEventListener("click",()=>deleteSelected());
+$("#moveSelected").addEventListener("click",()=>moveSelected());
 (async()=>{try{const p=new URLSearchParams(location.search);if(p.get("error"))throw new Error("Spotify a refusé la connexion : "+p.get("error"));if(p.get("code"))await exchange(p.get("code"),p.get("state"));if(accessToken)await loadPlaylists();}catch(e){setStatus("#authStatus",e.message)}})();
 </script></body></html>
