@@ -64,7 +64,7 @@ function renderPlaylists(){
  });
 }
 async function openPlaylist(p){
- activePlaylist=p;selected.clear();$("#tracksPanel").classList.remove("hidden");$("#tracksTitle").textContent=p.name;
+ activePlaylist=p;selected.clear();refreshDestinationOptions();$("#tracksPanel").classList.remove("hidden");$("#tracksTitle").textContent=p.name;
  setStatus("#trackStatus","Chargement des morceaux…");currentTracks=[];renderTracks();
  try{
  let url="/playlists/"+encodeURIComponent(p.id)+"/items?limit=50";
@@ -99,6 +99,7 @@ async function removeEntries(entries){
   const result=await api("/playlists/"+encodeURIComponent(activePlaylist.id)+"/items",{method:"DELETE",body:JSON.stringify({items,snapshot_id:snapshot})});
   if(result?.snapshot_id)snapshot=result.snapshot_id;
  }
+ activePlaylist.snapshot_id=snapshot;
 }
 async function addEntries(destinationId,entries){
  for(let i=0;i<entries.length;i+=100){
