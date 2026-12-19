@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121212"><title>Spotify Playlist Manager</title>
 <style>
-:root{color-scheme:dark;--bg:#121212;--panel:#202020;--muted:#aaa;--green:#1ed760}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:26px;margin:8px 0}p{color:var(--muted);line-height:1.5}.card{background:var(--panel);border-radius:16px;padding:16px;margin:16px 0}button,select,input{font:inherit;border:0;border-radius:10px;padding:12px}button{background:var(--green);color:#071b0d;font-weight:700;cursor:pointer}button.secondary{background:#383838;color:white}button:disabled{opacity:.45}input,select{background:#333;color:#fff;width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{font-size:13px;color:var(--muted);white-space:pre-wrap}.pill{display:inline-block;background:#333;padding:5px 9px;border-radius:20px;font-size:12px;color:#ddd}.track{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #393939}.track:last-child{border:0}.track input{width:20px;flex:0 0 20px}.meta{min-width:0;flex:1}.meta strong{display:block;overflow-wrap:anywhere}.meta small{color:var(--muted)}.hidden{display:none}.playlist{padding:10px 0;border-bottom:1px solid #393939;cursor:pointer}.playlist:last-child{border:0}.playlist strong{display:block}.playlist small{color:var(--muted)}
+:root{color-scheme:dark;--bg:#121212;--panel:#202020;--muted:#aaa;--green:#1ed760}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:16px system-ui,-apple-system,sans-serif}main{max-width:760px;margin:auto;padding:22px 16px 48px}h1{font-size:26px;margin:8px 0}p{color:var(--muted);line-height:1.5}.card{background:var(--panel);border-radius:16px;padding:16px;margin:16px 0}button,select,input{font:inherit;border:0;border-radius:10px;padding:12px}button{background:var(--green);color:#071b0d;font-weight:700;cursor:pointer}button.secondary{background:#383838;color:white}button:disabled{opacity:.45}input,select{background:#333;color:#fff;width:100%}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.status{font-size:13px;color:var(--muted);white-space:pre-wrap}.pill{display:inline-block;background:#333;padding:5px 9px;border-radius:20px;font-size:12px;color:#ddd}.track{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #393939}.track:last-child{border:0}.track input{width:20px;flex:0 0 20px}.meta{min-width:0;flex:1}.meta strong{display:block;overflow-wrap:anywhere}.meta small{color:var(--muted)}.hidden{display:none}.playlist{display:block;width:100%;padding:12px 4px;border:0;border-bottom:1px solid #393939;border-radius:0;background:transparent;color:#fff;text-align:left;cursor:pointer}.playlist:last-child{border:0}.playlist strong{display:block}.playlist small{color:var(--muted)}
 </style></head><body><main>
 <span class="pill">OUTIL PERSONNEL · BÊTA</span><h1>Spotify Playlist Manager</h1>
 <p>Rassemble tes playlists, explore leurs morceaux et prépare tes modifications. Rien ne sera supprimé sans confirmation.</p>
@@ -58,7 +58,7 @@ async function loadPlaylists(){
 function renderPlaylists(){
  const q=$("#playlistFilter").value.toLowerCase(),root=$("#playlists");root.innerHTML="";
  allPlaylists.filter(p=>(p.name||"").toLowerCase().includes(q)).forEach(p=>{
- const el=document.createElement("div");el.className="playlist";const strong=document.createElement("strong");strong.textContent=p.name;
+ const el=document.createElement("button");el.type="button";el.className="playlist";const strong=document.createElement("strong");strong.textContent=p.name;
  const small=document.createElement("small");small.textContent=(p.tracks?.total??"")+" titres";
  el.append(strong,small);el.addEventListener("click",()=>openPlaylist(p));root.append(el);
  });
@@ -66,9 +66,11 @@ function renderPlaylists(){
 async function openPlaylist(p){
  activePlaylist=p;selected.clear();$("#tracksPanel").classList.remove("hidden");$("#tracksTitle").textContent=p.name;
  setStatus("#trackStatus","Chargement des morceaux…");currentTracks=[];renderTracks();
+ try{
  let url="/playlists/"+encodeURIComponent(p.id)+"/items?limit=50";
  while(url){const d=await api(url);currentTracks.push(...(d.items||[]));url=d.next?d.next.replace("https://api.spotify.com/v1",""):null}
  renderTracks();setStatus("#trackStatus",currentTracks.length+" morceau(x) dans cette playlist.");
+ }catch(e){setStatus("#trackStatus","Impossible de charger cette playlist : "+e.message);}
 }
 function renderTracks(){
  const q=$("#trackFilter").value.toLowerCase(),root=$("#tracks");root.innerHTML="";
