@@ -16,7 +16,7 @@ const REDIRECT_URI = "https://gaetanarnoux76-collab.github.io/Playlist-Spotify-m
 const SCOPES = ["playlist-read-private","playlist-read-collaborative","playlist-modify-private","playlist-modify-public"];
 const $ = s => document.querySelector(s);
 let accessToken = null, refreshToken = null, expiresAt = 0, allPlaylists = [], currentTracks = [], selected = new Set(), activePlaylist = null;
-const enc = btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+function enc(b){return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 function randomString(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,x=>("0"+x.toString(16)).slice(-2)).join("")}
 async function challenge(v){return enc(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v)))}
 function setStatus(id,msg){$(id).textContent=msg}
