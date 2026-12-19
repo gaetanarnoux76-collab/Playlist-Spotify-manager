@@ -8,7 +8,7 @@
 <section class="card"><h2>1. Connexion Spotify</h2><p>Connecte ton compte Spotify pour afficher tes playlists. L'autorisation passe directement par Spotify.</p>
 <div class="row"><button id="connect">Se connecter à Spotify</button><button id="logout" class="secondary hidden">Déconnexion</button></div><p id="authStatus" class="status">Non connecté.</p></section>
 <section id="library" class="card hidden"><h2>2. Tes playlists</h2><input id="playlistFilter" placeholder="Rechercher une playlist"><div id="playlists"></div><p id="playlistStatus" class="status"></p></section>
-<section id="tracksPanel" class="card hidden"><h2 id="tracksTitle">Morceaux</h2><input id="trackFilter" placeholder="Rechercher un morceau ou un artiste"><div class="row" style="margin-top:10px"><button id="selectVisible" class="secondary">Tout sélectionner (résultats)</button><button id="clearSelection" class="secondary">Tout désélectionner</button></div><div id="tracks"></div><p id="trackStatus" class="status"></p><p class="status">Cette version affiche les titres et permet de les sélectionner. La suppression et le déplacement seront ajoutés après validation de la connexion.</p></section>
+<section id="tracksPanel" class="card hidden"><h2 id="tracksTitle">Morceaux</h2><input id="trackFilter" placeholder="Rechercher un morceau ou un artiste"><div class="row" style="margin-top:10px"><button id="selectVisible" class="secondary">Tout sélectionner (résultats)</button><button id="clearSelection" class="secondary">Tout désélectionner</button></div><div id="tracks"></div><p id="trackStatus" class="status"></p><div class="card" style="padding:12px;margin-top:14px"><h3>Actions sur la sélection</h3><p class="status">Sélectionne les morceaux à traiter. « Garder » les laisse dans cette playlist et efface simplement la sélection.</p><div class="row"><button id="keepSelected" class="secondary">Garder</button><button id="deleteSelected">Supprimer de cette playlist</button></div><p style="margin-top:12px">Déplacer vers une autre playlist</p><select id="destinationPlaylist"><option value="">Choisir une playlist de destination</option></select><button id="moveSelected" style="width:100%;margin-top:10px">Déplacer la sélection</button><p id="actionStatus" class="status"></p></div></section>
 <p class="status">Confidentialité : aucun Client Secret n'est utilisé. Les données Spotify sont affichées directement dans ton navigateur et ne sont pas envoyées à ChatGPT. Le jeton de session reste dans l'onglet.</p>
 </main><script>
 const CLIENT_ID = "be1fcf68733844dba501f1d37c53a027";
@@ -53,7 +53,7 @@ async function loadPlaylists(){
  setStatus("#authStatus","Connecté à Spotify.");setStatus("#playlistStatus","Chargement des playlists…");
  allPlaylists=[];let url="/me/playlists?limit=50";
  while(url){const d=await api(url.replace("https://api.spotify.com/v1",""));allPlaylists.push(...(d.items||[]));url=d.next?d.next.replace("https://api.spotify.com/v1",""):null}
- renderPlaylists();setStatus("#playlistStatus",allPlaylists.length+" playlist(s) chargée(s).");
+ renderPlaylists();refreshDestinationOptions();setStatus("#playlistStatus",allPlaylists.length+" playlist(s) chargée(s).");
 }
 function renderPlaylists(){
  const q=$("#playlistFilter").value.toLowerCase(),root=$("#playlists");root.innerHTML="";
@@ -72,6 +72,74 @@ async function openPlaylist(p){
  renderTracks();setStatus("#trackStatus",currentTracks.length+" morceau(x) dans cette playlist.");
  }catch(e){setStatus("#trackStatus","Impossible de charger cette playlist : "+e.message);}
 }
+function refreshDestinationOptions(){
+ const select=$("#destinationPlaylist"), previous=select.value;
+ select.innerHTML='<option value="">Choisir une playlist de destination</option>';
+ allPlaylists.filter(p=>p.id!==activePlaylist?.id).forEach(p=>{
+ const opt=document.createElement("option");opt.value=p.id;opt.textContent=p.name;select.append(opt);
+ });
+ if([...select.options].some(o=>o.value===previous))select.value=previous;
+}
+function selectedEntries(){
+ return [...selected].sort((a,b)=>a-b).map(i=>({index:i,item:currentTracks[i],track:currentTracks[i]?.item||currentTracks[i]?.track})).filter(x=>x.track);
+}
+function shortNames(entries){
+ return entries.slice(0,5).map(x=>x.track.name).join(", ")+(entries.length>5?"…":"");
+}
+async function getSnapshot(){
+ if(activePlaylist?.snapshot_id)return activePlaylist.snapshot_id;
+ const p=await api("/playlists/"+encodeURIComponent(activePlaylist.id));
+ activePlaylist.snapshot_id=p.snapshot_id;return p.snapshot_id;
+}
+async function removeEntries(entries){
+ let snapshot=await getSnapshot();
+ for(let i=0;i<entries.length;i+=100){
+  const batch=entries.slice(i,i+100);
+  const items=batch.map(x=>({uri:x.track.uri}));
+  const result=await api("/playlists/"+encodeURIComponent(activePlaylist.id)+"/items",{method:"DELETE",body:JSON.stringify({items,snapshot_id:snapshot})});
+  if(result?.snapshot_id)snapshot=result.snapshot_id;
+ }
+}
+async function addEntries(destinationId,entries){
+ for(let i=0;i<entries.length;i+=100){
+  const batch=entries.slice(i,i+100);
+  await api("/playlists/"+encodeURIComponent(destinationId)+"/items",{method:"POST",body:JSON.stringify({uris:batch.map(x=>x.track.uri)})});
+ }
+}
+async function deleteSelected(){
+ const entries=selectedEntries();
+ if(!entries.length){setStatus("#actionStatus","Sélectionne d'abord au moins un morceau.");return}
+ const usable=entries.filter(x=>x.track.uri&&!x.item?.is_local&&!x.track.is_local);
+ if(usable.length!==entries.length){setStatus("#actionStatus","Certains fichiers locaux ne peuvent pas être supprimés avec cette version. Sélection traitable : "+usable.length+"/"+entries.length+".");return}
+ const ok=confirm("Supprimer "+usable.length+" morceau(x) de « "+activePlaylist.name+" » ?\n\n"+shortNames(usable)+"\n\nCette action modifie réellement ta playlist Spotify.");
+ if(!ok)return;
+ setStatus("#actionStatus","Suppression en cours…");
+ try{
+  await removeEntries(usable);selected.clear();await openPlaylist(activePlaylist);
+  setStatus("#actionStatus",usable.length+" morceau(x) supprimé(s) de la playlist.");
+ }catch(e){setStatus("#actionStatus","La suppression a échoué : "+e.message+"\nVérifie ta playlist Spotify avant de réessayer.");}
+}
+async function moveSelected(){
+ const entries=selectedEntries(),destinationId=$("#destinationPlaylist").value;
+ if(!entries.length){setStatus("#actionStatus","Sélectionne d'abord au moins un morceau.");return}
+ if(!destinationId){setStatus("#actionStatus","Choisis une playlist de destination.");return}
+ const destination=allPlaylists.find(p=>p.id===destinationId);
+ if(!destination)return;
+ const usable=entries.filter(x=>x.track.uri&&!x.item?.is_local&&!x.track.is_local);
+ if(usable.length!==entries.length){setStatus("#actionStatus","Certains fichiers locaux ne peuvent pas être déplacés avec cette version. Sélection traitable : "+usable.length+"/"+entries.length+".");return}
+ const ok=confirm("Déplacer "+usable.length+" morceau(x) ?\n\nDepuis : "+activePlaylist.name+"\nVers : "+destination.name+"\n\n"+shortNames(usable)+"\n\nLes morceaux seront ajoutés à destination puis retirés de la playlist d'origine.");
+ if(!ok)return;
+ setStatus("#actionStatus","Ajout à la playlist de destination…");
+ let added=false;
+ try{
+  await addEntries(destinationId,usable);added=true;
+  setStatus("#actionStatus","Ajout effectué. Retrait de la playlist d'origine…");
+  await removeEntries(usable);selected.clear();await openPlaylist(activePlaylist);
+  setStatus("#actionStatus",usable.length+" morceau(x) déplacé(s) vers « "+destination.name+" ».");
+ }catch(e){
+  setStatus("#actionStatus",(added?"Les morceaux ont été ajoutés à destination, mais leur retrait de la playlist d'origine a échoué. Vérifie les deux playlists. ":"Le déplacement a échoué : ")+e.message);
+ }
+}
 function renderTracks(){
  const q=$("#trackFilter").value.toLowerCase(),root=$("#tracks");root.innerHTML="";
  currentTracks.forEach((item,i)=>{const t=item.item||item.track;if(!t||!t.name)return;const artist=(t.artists||[]).map(a=>a.name).join(", ");
@@ -86,6 +154,6 @@ $("#connect").addEventListener("click",()=>connect().catch(e=>setStatus("#authSt
 $("#logout").addEventListener("click",()=>{accessToken=refreshToken=null;expiresAt=0;sessionStorage.clear();location.reload()});
 $("#playlistFilter").addEventListener("input",renderPlaylists);$("#trackFilter").addEventListener("input",renderTracks);
 $("#selectVisible").addEventListener("click",()=>{const q=$("#trackFilter").value.toLowerCase();currentTracks.forEach((it,i)=>{const t=it.item||it.track;if(t&&(t.name+" "+(t.artists||[]).map(a=>a.name).join(", ")).toLowerCase().includes(q))selected.add(i)});renderTracks();setStatus("#trackStatus",selected.size+" morceau(x) sélectionné(s).")});
-$("#clearSelection").addEventListener("click",()=>{selected.clear();renderTracks();setStatus("#trackStatus","Sélection effacée.")});
+$("#clearSelection").addEventListener("click",()=>{selected.clear();renderTracks();setStatus("#trackStatus","Sélection effacée.")});\n$("#keepSelected").addEventListener("click",()=>{const n=selected.size;selected.clear();renderTracks();setStatus("#actionStatus",n+" morceau(x) conservé(s) dans cette playlist. Sélection effacée.")});\n$("#deleteSelected").addEventListener("click",()=>deleteSelected());\n$("#moveSelected").addEventListener("click",()=>moveSelected());
 (async()=>{try{const p=new URLSearchParams(location.search);if(p.get("error"))throw new Error("Spotify a refusé la connexion : "+p.get("error"));if(p.get("code"))await exchange(p.get("code"),p.get("state"));if(accessToken)await loadPlaylists();}catch(e){setStatus("#authStatus",e.message)}})();
 </script></body></html>
